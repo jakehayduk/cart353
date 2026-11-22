@@ -27,7 +27,7 @@
             width: 100%;
             height: 100%;
             cursor: crosshair;
-            background-color: black;
+            background-color: rgb(233, 157, 165);
         }
     </style>
 </head>
@@ -144,7 +144,7 @@
 
             let polygons = [];
             let spawnRadius = 5000;
-            function createPoly(isPlayer, vertNum, size, duplicate, pos, hue, vel) {
+            function createPoly(isPlayer, vertNum, size, duplicate, pos, hue, vel, speedDemon, traitor) {
                 const points = [];
 
                 let spawnX;
@@ -217,7 +217,7 @@
                     points.rot = Math.PI * 1.5; // rotation in radians
                     points.av = 0; // angular velocity
                     points.health = 100;
-                    points.hue = rand(0, 360);
+                    points.hue = 20;
                 } else {
                     points.vertNum = vertNum;
                     points.size = size;
@@ -226,10 +226,15 @@
                     points.rot = Math.PI * (rand(0, 20) / 10); // rotation in radians
                     points.av = 0; // angular velocity
                     // chance of a speed demon spawning
-                    points.speedDemon = rand(0, 100) > 85 && size < 50 ? true : false;
+                    if (!speedDemon) {
+                        points.speedDemon = rand(0, 100) > 85 && size < 50 ? true : false;
+                    } else {
+                        points.speedDemon = true;
+                    }
+                    
                     points.speed = points.speedDemon ? 1 : rand(1, 20) / 100;
                     points.health = 100;
-                    points.hue = hue ? hue : rand(0, 360);
+                    // points.hue = hue ? hue : rand(0, 360);
                     points.dup = duplicate;
                     points.attacked = 0;
                     points.sightRadius = points.speedDemon ? 1500 : 200 + size * 2 + rand(0, 200);
@@ -238,6 +243,21 @@
                     points.decisiveness = rand(1, 20) * points.speed;
                     points.decision = 0;
                     points.decisionAngle = 0;
+                    if (!traitor) {
+                        points.traitor = rand(0, 100) > 90 ? true : false;
+                    } else {
+                        points.traitor = true;
+                    }
+
+                    if (hue) {
+                        points.hue = hue;
+                    } else if (points.speedDemon) {
+                        points.hue = 0;
+                    } else if (points.traitor) {
+                        points.hue = 20;
+                    } else {
+                        points.hue = 340;
+                    }
                 }
                 
 
@@ -471,12 +491,32 @@
                     if (n > 0) {
                         let polyCenter = getCenter(polygons[n]);
 
-                        // anticipate where the player will be next to the degree of the polygon's foresight
-                        let anticipatedPlayerCenter = {x: playerCenter.x + player.vx * polygons[n].foresight, y: playerCenter.y + player.vy * polygons[n].foresight}
-                        let distance = dist(polyCenter, anticipatedPlayerCenter);
+                        // anticipate where the player or target will be next to the degree of the polygon's foresight
+                        let anticipatedTargetCenter;
+                        let closestCenter;
+                        if (polygons[n].traitor) {
+                            let closestDist = Infinity;
+                            let closestPoly = 0;
+                            for (let d = 1; d < polygons.length; d++) {
+                                if (n !== d) {
+                                    let polyDistCenter = getCenter(polygons[d]);
+                                    let polyDist = dist(polyDistCenter, polyCenter);
+                                    if (polyDist < closestDist) {
+                                        closestDist = polyDist;
+                                        closestPoly = d;
+                                    }
+                                }
+                            }
+                            closestCenter = getCenter(polygons[closestPoly]);
+                            anticipatedTargetCenter = {x: closestCenter.x + player.vx * polygons[n].foresight, y: closestCenter.y + player.vy * polygons[n].foresight}
+                        } else {
+                            anticipatedTargetCenter = {x: playerCenter.x + player.vx * polygons[n].foresight, y: playerCenter.y + player.vy * polygons[n].foresight}
+                        }
+                        
+                        let distance = dist(polyCenter, anticipatedTargetCenter);
 
                         if (distance < polygons[n].sightRadius) {
-                            let angleToPlayer = Math.atan2(anticipatedPlayerCenter.y - polyCenter.y, anticipatedPlayerCenter.x - polyCenter.x);
+                            let angleToPlayer = Math.atan2(anticipatedTargetCenter.y - polyCenter.y, anticipatedTargetCenter.x - polyCenter.x);
 
                             let angleDiff = Math.atan2(Math.sin(angleToPlayer - polygons[n].rot), Math.cos(angleToPlayer - polygons[n].rot));
 
@@ -657,6 +697,8 @@
                                         let duplicateVert = polyB.vertNum;
                                         let duplicateSize = polyB.size / duplicateNum;
                                         let duplicateHue = polyB.hue;
+                                        let duplicateDemon = polyB.speedDemon;
+                                        let duplicateTraitor = polyB.traitor;
                                         polygons.splice(n, 1);
                                         for (let d = 0; d < duplicateNum; d++) {
                                             let angle = (d / duplicateNum) * Math.PI * 2;
@@ -674,7 +716,7 @@
                                             player.vx = 0;
                                             player.vy = 0;
                                             player.av = 0;
-                                            polygons.push(createPoly(false, duplicateVert, duplicateSize, duplicate, duplicatePos, duplicateHue, duplicateVel));
+                                            polygons.push(createPoly(false, duplicateVert, duplicateSize, duplicate, duplicatePos, duplicateHue, duplicateVel, duplicateDemon, duplicateTraitor));
                                         }
                                     }
                                 }  
