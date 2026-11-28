@@ -157,13 +157,15 @@
                     spawnX = pos.x;
                     spawnY = pos.y;
                 } else {
-                    let playerCenter = getCenter(player);
+                    let playerCenter = {x: polygons[0].cx, y: polygons[0].cy}
                     
                     let noSpawnRadius = 1200;
 
                     let validSpawn = false;
+                    let validCount = 0;
                     
                     while (!validSpawn) {
+                        validCount++;
                         // random coords
                         spawnX = playerCenter.x + rand(0, spawnRadius) - rand(0, spawnRadius);
                         spawnY = playerCenter.y + rand(0, spawnRadius) - rand(0, spawnRadius);
@@ -178,7 +180,7 @@
                         // check against all other polygons
                         let nearCollision = false;
                         for (let n = 0; n < polygons.length; n++) {
-                            let nCenter = getCenter(polygons[n]);
+                            let nCenter = {x: polygons[n].cx, y: polygons[n].cy}
                             let nDist = dist(nSpawn, nCenter);
                             
                             if (nDist < polygons[n].size + size) {
@@ -216,7 +218,7 @@
                     points.vy = 0;
                     points.rot = Math.PI * 1.5; // rotation in radians
                     points.av = 0; // angular velocity
-                    points.health = 100;
+                    points.health = 10000;
                     points.hue = 20;
                 } else {
                     points.vertNum = vertNum;
@@ -331,8 +333,8 @@
                     }
                 }
 
-                let centerA = getCenter(shapeA);
-                let centerB = getCenter(shapeB);
+                let centerA = {x: shapeA.cx, y: shapeA.cy};
+                let centerB = {x: shapeB.cx, y: shapeB.cy};
                 let dirX = centerB.x - centerA.x;
                 let dirY = centerB.y - centerA.y;
 
@@ -383,8 +385,8 @@
             }
 
             function rotatePolygon(vertices, angle) {
-                let centerX = getCenter(vertices).x;
-                let centerY = getCenter(vertices).y;
+                let centerX = vertices.cx;
+                let centerY = vertices.cy;
 
                 const cos = Math.cos(angle);
                 const sin = Math.sin(angle);
@@ -435,9 +437,15 @@
             }
 
             function draw(deltaTime) {
+                
                 if (polygons.length < 100) {
                     polygons.push(createPoly(false, rand(4, 14), rand(20, 200)));
                 }
+                for (let i = 0; i < polygons.length; i++) {
+                    polygons[i].cx = getCenter(polygons[i]).x;
+                    polygons[i].cy = getCenter(polygons[i]).y;
+                }
+                let playerCenter = {x: polygons[0].cx, y: polygons[0].cy};
 
                 if (!deltaTime) { deltaTime = 1; }
 
@@ -481,7 +489,7 @@
                     }
                 }
                 
-                let playerCenter = getCenter(player);
+                
                 // update all polygon positions (including player)
                 for (let n = 0; n < polygons.length; n++) {
                     for (let i = 0; i < polygons[n].length; i++) {
@@ -489,7 +497,7 @@
                         polygons[n][i].x = polygons[n][i].x + polygons[n].vx * deltaTime;
                     }
                     if (n > 0) {
-                        let polyCenter = getCenter(polygons[n]);
+                        let polyCenter = {x: polygons[n].cx, y: polygons[n].cy};
 
                         // anticipate where the player or target will be next to the degree of the polygon's foresight
                         let anticipatedTargetCenter;
@@ -499,7 +507,7 @@
                             let closestPoly = 0;
                             for (let d = 1; d < polygons.length; d++) {
                                 if (n !== d) {
-                                    let polyDistCenter = getCenter(polygons[d]);
+                                    let polyDistCenter = {x: polygons[d].cx, y: polygons[d].cy};
                                     let polyDist = dist(polyDistCenter, polyCenter);
                                     if (polyDist < closestDist) {
                                         closestDist = polyDist;
@@ -507,7 +515,7 @@
                                     }
                                 }
                             }
-                            closestCenter = getCenter(polygons[closestPoly]);
+                            closestCenter = {x: polygons[closestPoly].cx, y: polygons[closestPoly].cy};
                             anticipatedTargetCenter = {x: closestCenter.x + player.vx * polygons[n].foresight, y: closestCenter.y + player.vy * polygons[n].foresight}
                         } else {
                             anticipatedTargetCenter = {x: playerCenter.x + player.vx * polygons[n].foresight, y: playerCenter.y + player.vy * polygons[n].foresight}
@@ -570,8 +578,8 @@
                         let polyA = polygons[i];
                         let polyB = polygons[n];
                         
-                        let centerA = getCenter(polyA);
-                        let centerB = getCenter(polyB);
+                        let centerA = {x: polyA.cx, y: polyA.cy};
+                        let centerB = {x: polyB.cx, y: polyB.cy};
 
                         let collision = { colliding: false };
                         // do a preliminary lightweight check to see if the polygons are close enough before implementing SAT collision checks
@@ -665,7 +673,7 @@
                                 let impulseScalar = -(1 + restitution) * normalVel / denom;
 
                                 // absorb shapes if they are half the size of the player
-                                if (i == 0 && polyB.size < polyA.size / 2) {
+                                if (polyB.size < polyA.size / 2) {
                                     if (dx < polyA.size / 5 || dy < polyA.size / 5) {
                                         polygons.splice(n, 1);
                                     }
@@ -682,11 +690,16 @@
                                 }
                                 
                                 
+                                // for (let c = 0; c < 1; c++) {
+                                //     if (impulseScalar < -700 && ) {
 
-                                if (i == 0 && impulseScalar < -700) {
+                                //     }
+                                // }
+
+                                if (impulseScalar < -700) {
                                     polyB.health -= 30 - polyB.size / 10;
                                     polyB.attacked = 100;
-                                    if (i == 0 && !polyB.dup && polyB.health < 10) {
+                                    if (!polyB.dup && polyB.health < 10) {
                                         let duplicate
                                         if (polyB.size < 60) {
                                             duplicate = true;
@@ -731,7 +744,7 @@
                 let avgCanvas = (canvas.width + canvas.height) / 3;
                 let maxDist = 0;
                 for (let i = 1; i < polygons.length; i++) {
-                    let polyCenter = getCenter(polygons[i]);
+                    let polyCenter = {x: polygons[i].cx, y: polygons[i].cy};
                     let distance = dist(polyCenter, playerCenter);
                     if (distance < avgCanvas) {
                         if (maxDist < distance) {
@@ -771,10 +784,10 @@
 
                 for (let i = 1; i < polygons.length; i++) {
                     // only draw objects that are on screen
-                    let polyCenter = getCenter(polygons[i]);
-                    drawPolygon(polygons[i]);
+                    let polyCenter = {x: polygons[i].cx, y: polygons[i].cy}
+                    
                     if (Math.abs(polyCenter.x - camera.x) < canvas.width / scale / 1.5 + polygons[i].size && Math.abs(polyCenter.y - camera.y) < canvas.height / scale / 1.5 + polygons[i].size) {
-                        
+                        drawPolygon(polygons[i]);
                     }                    
                 }
                 // draw the player after so it appears on top
@@ -789,7 +802,7 @@
                         } else {
                             polygons[i].attacked = 0;
                         }
-                        let center = getCenter(polygons[i]);
+                        let center = {x: polygons[i].cx, y: polygons[i].cy}
                         ctx.fillStyle = "hsla(0, 100%, 50%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
                         ctx.fillRect(center.x - polygons[i].health / 2, center.y + polygons[i].size + 10, polygons[i].health, 15);
 
