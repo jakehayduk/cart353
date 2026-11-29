@@ -22,21 +22,107 @@
         canvas {
             display: block;
             position: absolute;
-            top: 0;
+            top: 0px;
             left: 0;
             width: 100%;
             height: 100%;
             cursor: crosshair;
             background-color: rgb(233, 157, 165);
+            z-index: 1;
+            transition: all 0.5s;
+        }
+
+        .pause {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            gap: 10px;
+            z-index: 2;
+            opacity: 0.3;
+            transition: all 0.5s;
+            cursor: pointer;
+        }
+        
+        .pause:hover {
+            transform: scale(1.1);
+            opacity: 1;
+        }
+        
+        .rect {
+            background-color: white;
+            width: 100%;
+            border: #444444 5px solid;
+        }
+
+        .menu {
+            height: 120px;
+            background-color: black;
+            color: white;
+            top: -130px;
+            left: 0;
+            position: fixed;
+            width: 100%;
+            z-index: 3;
+            transition: all 0.5s;
+            display: flex;
+            padding: 30px;
+        }
+
+        button {
+            padding: 10px 20px 10px 20px;
+            font-size: 20px;
+            font-weight: 900;
+            border: none;
+            cursor: pointer;
+            transition: all 0.5s;
+        }
+
+        button:hover {
+            opacity: 0.7;
+            transform: scale(1.1);
         }
     </style>
 </head>
 <body>
+    <div class="pause">
+        <div class="rect"></div>
+        <div class="rect"></div>
+    </div>
+    <div class="menu">
+        <button>RESTART GAME</button>
+    </div>
     <canvas id="particleCanvas"></canvas>
     <script>
         (function() {
-
             const canvas = document.getElementById('particleCanvas');
+            const pauseButton = document.querySelector('.pause');
+            const menu = document.querySelector('.menu');
+            let pause = false;
+            let globalSpeed = 1;
+            pauseButton.addEventListener('click', function() {
+                if (!pause) {
+                    pause = true;
+                    globalSpeed = 0.005;
+                    menu.style.top = "0px";
+                    canvas.style.top = "120px";
+                    canvas.style.opacity = "0.5";
+                }
+            })
+
+            canvas.addEventListener('click', function() {
+                if (pause) {
+                    pause = false;
+                    globalSpeed = 1;
+                    menu.style.top = "-130px";
+                    canvas.style.top = "0px";
+                    canvas.style.opacity = "1";
+                }
+            })
 
             canvas.width = canvas.clientWidth;
             canvas.height = canvas.clientHeight;
@@ -65,8 +151,6 @@
 
                 return Math.hypot(dx, dy);
             }
-
-            let particles = [];
 
             // let mouseX;
             // let mouseY;
@@ -141,6 +225,8 @@
                 {x:300, y:20},
                 {x:290, y:130}
             ]
+
+            let particles = [];
 
             let polygons = [];
             let spawnPolygons = [];
@@ -712,10 +798,10 @@
                                         polyB.dead = true;
                                         polyA.attacked = 100;
                                         if (polyA.health < 2000 && i == 0) {
-                                            polyA.health += polyB.size * 15;
+                                            polyA.health += polyB.size * 10;
                                         }
                                         if (polyA.health < 300 && i !== 0) {
-                                            polyA.health += polyB.size * 5;
+                                            polyA.health += polyB.size * 3;
                                         }
                                     }
                                 } else {
@@ -799,8 +885,10 @@
                 
                 camera.scaleLerp = lerp(camera.scaleLerp, scale, 0.003);
                 
-                // ctx.scale(camera.scaleLerp, camera.scaleLerp);
-                ctx.scale(0.3, 0.3);
+                ctx.scale(camera.scaleLerp, camera.scaleLerp);
+                
+                // uncomment this wider scale to help with debugging visually
+                // ctx.scale(0.3, 0.3);
                 
                 ctx.translate(-camera.x, -camera.y);
 
@@ -858,7 +946,6 @@
             let frameInt = 1000 / fps;
             let deltaTimeMultiplier = 1;
             let deltaTime = 0;
-            let globalSpeed = 1;
             let displayFps = 60;
 
             function loop(currentTime) {
