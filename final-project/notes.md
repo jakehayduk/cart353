@@ -1,4 +1,5 @@
 GAME NOTES TO DO LIST
-- remove far away objects and spawn new ones in the radius
-- update all distance calculations to use hypotenuse and not that Math.abs bullshit cause it don't work properly
-- make it draw only whats on screen to improve performance
+- finish the menu
+- make a start screen and end screen
+- make particles when polygons die
+- add virus polygons that spread disease
