@@ -143,6 +143,7 @@
             ]
 
             let polygons = [];
+            let spawnPolygons = [];
             let spawnRadius = 5000;
             function createPoly(isPlayer, vertNum, size, duplicate, pos, hue, vel, speedDemon, traitor) {
                 const points = [];
@@ -164,7 +165,7 @@
                     let validSpawn = false;
                     let validCount = 0;
                     
-                    while (!validSpawn) {
+                    while (!validSpawn && validCount < 20) {
                         validCount++;
                         // random coords
                         spawnX = playerCenter.x + rand(0, spawnRadius) - rand(0, spawnRadius);
@@ -218,7 +219,8 @@
                     points.vy = 0;
                     points.rot = Math.PI * 1.5; // rotation in radians
                     points.av = 0; // angular velocity
-                    points.health = 10000;
+                    points.health = 1000;
+                    points.attacked = 0;
                     points.hue = 20;
                 } else {
                     points.vertNum = vertNum;
@@ -422,6 +424,38 @@
                     }
                 }
                 return deepestVertex;
+            }
+
+            function createDuplicates(poly) {
+                if (poly.dup || poly.health >= 10 || poly.dead) return;
+
+                poly.dead = true;
+                const duplicate = poly.size < 100;
+                const duplicateVert = poly.vertNum;
+                const duplicateNum = Math.floor(rand(2, 6));
+                const duplicateSize = poly.size / duplicateNum;
+                const duplicateHue = poly.hue;
+                const duplicateDemon = poly.speedDemon;
+                const duplicateTraitor = poly.traitor;
+
+                for (let d = 0; d < duplicateNum; d++) {
+                    let angle = (d / duplicateNum) * Math.PI * 2;
+                    let radius = duplicateSize * 2;
+
+                    let duplicatePos = {
+                        x: poly.cx + Math.cos(angle) * radius,
+                        y: poly.cy + Math.sin(angle) * radius
+                    };
+                    
+                    let duplicateVel = {
+                        x: rand(0, 14) - 7,
+                        y: rand(0, 14) - 7
+                    }
+                    // player.vx = 0;
+                    // player.vy = 0;
+                    // player.av = 0;
+                    spawnPolygons.push(createPoly(false, duplicateVert, duplicateSize, duplicate, duplicatePos, duplicateHue, duplicateVel, duplicateDemon, duplicateTraitor));
+                }
             }
 
             let friction = 1;
@@ -675,7 +709,14 @@
                                 // absorb shapes if they are half the size of the player
                                 if (polyB.size < polyA.size / 2) {
                                     if (dx < polyA.size / 5 || dy < polyA.size / 5) {
-                                        polygons.splice(n, 1);
+                                        polyB.dead = true;
+                                        polyA.attacked = 100;
+                                        if (polyA.health < 2000 && i == 0) {
+                                            polyA.health += polyB.size * 15;
+                                        }
+                                        if (polyA.health < 300 && i !== 0) {
+                                            polyA.health += polyB.size * 5;
+                                        }
                                     }
                                 } else {
                                     // apply to poly A
@@ -690,54 +731,35 @@
                                 }
                                 
                                 
-                                // for (let c = 0; c < 1; c++) {
-                                //     if (impulseScalar < -700 && ) {
 
-                                //     }
-                                // }
-
-                                if (impulseScalar < -700) {
-                                    polyB.health -= 30 - polyB.size / 10;
+                                if (impulseScalar < -700 && dist(playerCenter, centerB) < (canvas.width + canvas.height) / 2) {
+                                    polyB.health -= Math.max(5, 30 - polyB.size / 10);
                                     polyB.attacked = 100;
-                                    if (!polyB.dup && polyB.health < 10) {
-                                        let duplicate
-                                        if (polyB.size < 60) {
-                                            duplicate = true;
-                                        } else {
-                                            duplicate = false;
-                                        }
-                                        let duplicateNum = rand(2, 6);
-                                        let duplicateVert = polyB.vertNum;
-                                        let duplicateSize = polyB.size / duplicateNum;
-                                        let duplicateHue = polyB.hue;
-                                        let duplicateDemon = polyB.speedDemon;
-                                        let duplicateTraitor = polyB.traitor;
-                                        polygons.splice(n, 1);
-                                        for (let d = 0; d < duplicateNum; d++) {
-                                            let angle = (d / duplicateNum) * Math.PI * 2;
-                                            let radius = duplicateSize * 2;
+                                    createDuplicates(polyB);
 
-                                            let duplicatePos = {
-                                                x: centerB.x + Math.cos(angle) * radius,
-                                                y: centerB.y + Math.sin(angle) * radius
-                                            };
-                                            
-                                            let duplicateVel = {
-                                                x: rand(0, 14) - 7,
-                                                y: rand(0, 14) - 7
-                                            }
-                                            player.vx = 0;
-                                            player.vy = 0;
-                                            player.av = 0;
-                                            polygons.push(createPoly(false, duplicateVert, duplicateSize, duplicate, duplicatePos, duplicateHue, duplicateVel, duplicateDemon, duplicateTraitor));
-                                        }
-                                    }
+                                    polyA.health -= Math.max(5, 30 - polyA.size / 10);
+                                    polyA.attacked = 100;
+                                    createDuplicates(polyA);
+
+                                    // if (i !== 0) {
+                                        
+                                    // }
                                 }  
                             }
                         }
                     }
                 }
 
+                for (let i = polygons.length - 1; i >= 1; i--) {
+                    if (polygons[i].dead || polygons[i].size < 10) {
+                        polygons.splice(i, 1);
+                    }
+                }
+
+                for (let i = 0; i < spawnPolygons.length; i++) {
+                    polygons.push(spawnPolygons[i]);
+                }
+                spawnPolygons = [];
 
                 // CAMERA
 
@@ -795,24 +817,26 @@
 
                 // health bars
                 for (let i = 0; i < polygons.length; i++) {
-                    if (polygons[i].health < 100) {
-                        // use attacked variable to hide health bars when not being attacked
-                        if (polygons[i].attacked > 0) {
-                            polygons[i].attacked -= 0.2;
-                        } else {
-                            polygons[i].attacked = 0;
-                        }
-                        let center = {x: polygons[i].cx, y: polygons[i].cy}
-                        ctx.fillStyle = "hsla(0, 100%, 50%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
-                        ctx.fillRect(center.x - polygons[i].health / 2, center.y + polygons[i].size + 10, polygons[i].health, 15);
+                    // use attacked variable to hide health bars when not being attacked
+                    if (polygons[i].attacked > 0) {
+                        polygons[i].attacked -= 0.2;
+                    } else {
+                        polygons[i].attacked = 0;
+                    }
 
-                        ctx.strokeStyle = "hsla(0, 100%, 30%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
-                        ctx.lineWidth = 5;
-                        ctx.strokeRect(center.x - polygons[i].health / 2, center.y + polygons[i].size + 10, polygons[i].health, 15);
+                    let health = polygons[i].health;
+                    if (i == 0) {
+                        health = health / 10;
+                    }
+                    ctx.fillStyle = "hsla(0, 100%, 50%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
+                    ctx.fillRect(polygons[i].cx - health / 2, polygons[i].cy + polygons[i].size + 10, health, 15);
 
-                        if (polygons[i].health <= 0) {
-                            polygons.splice(i, 1);
-                        }
+                    ctx.strokeStyle = "hsla(0, 100%, 30%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
+                    ctx.lineWidth = 5;
+                    ctx.strokeRect(polygons[i].cx - health / 2, polygons[i].cy + polygons[i].size + 10, health, 15);
+
+                    if (health <= 0) {
+                        polygons.splice(i, 1);
                     }
                 }
 
@@ -820,12 +844,12 @@
                 ctx.restore();
 
                 // player health bar
-                ctx.fillStyle = "hsla(0, 100%, 50%)";
-                ctx.fillRect(30, canvas.height - 60 , player.health * 3, 30);
+                // ctx.fillStyle = "hsla(0, 100%, 50%)";
+                // ctx.fillRect(30, canvas.height - 60 , player.health * 3, 30);
 
-                ctx.strokeStyle = "hsla(0, 100%, 30%)";
-                ctx.lineWidth = 5;
-                ctx.strokeRect(30, canvas.height - 60 , 300, 30);
+                // ctx.strokeStyle = "hsla(0, 100%, 30%)";
+                // ctx.lineWidth = 5;
+                // ctx.strokeRect(30, canvas.height - 60 , 300, 30);
             }
 
             let frameCount = 0;
