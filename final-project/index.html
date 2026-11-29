@@ -131,7 +131,7 @@
         <div class="rect"></div>
     </div>
     <div class="menu">
-        <button>RESTART GAME</button>
+        <button id="restart">RESTART GAME</button>
         <div class="switch-container">
             <p>Particles</p>
             <div class="switch">
@@ -149,25 +149,36 @@
             
             let pause = false;
             let globalSpeed = 1;
-            pauseButton.addEventListener('click', function() {
+            function menuToggle() {
                 if (!pause) {
                     pause = true;
                     globalSpeed = 0.005;
                     menu.style.top = "0px";
                     canvas.style.top = "120px";
                     canvas.style.opacity = "0.5";
-                }
-            })
-
-            canvas.addEventListener('click', function() {
-                if (pause) {
+                } else {
                     pause = false;
                     globalSpeed = 1;
                     menu.style.top = "-130px";
                     canvas.style.top = "0px";
                     canvas.style.opacity = "1";
                 }
+            }
+            pauseButton.addEventListener('click', function() {
+                menuToggle();
             })
+
+            canvas.addEventListener('click', function() {
+                if (pause) {
+                    menuToggle();
+                }
+            })
+
+            window.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    menuToggle();
+                }
+            });
 
             const switchButton = document.querySelector('.switch');
             const toggle = document.querySelector('.toggle');
@@ -183,6 +194,15 @@
                     switchButton.style.backgroundColor = "grey";
                 }
             })
+
+            const restart = document.getElementById('restart');
+            restart.addEventListener('click', function() {
+                particles = [];
+                polygons = [];
+                polygons.push(createPoly(true, 3, 50));
+                player = polygons[0];
+            })
+
             canvas.width = canvas.clientWidth;
             canvas.height = canvas.clientHeight;
 
@@ -288,8 +308,8 @@
                     const particle = [];
                     particle.x = poly.cx;
                     particle.y = poly.cy;
-                    particle.vx = rand(2, 6) - 4;
-                    particle.vy = rand(2, 6) - 4;
+                    particle.vx = rand(10, 20) - 15;
+                    particle.vy = rand(10, 20) - 15;
                     particle.radius = Math.round(rand(2, 5));
                     particle.life = rand(70, 200);
                     particle.hue = poly.hue;
@@ -298,17 +318,17 @@
                 }
             }
 
-            function updateParticles() {
+            function updateParticles(deltaTime) {
                 for (let i = particles.length - 1; i >=0; i--) {
                     const p = particles[i];
 
-                    p.x += p.vx;
-                    p.y += p.vy;
+                    p.x += p.vx * deltaTime;
+                    p.y += p.vy * deltaTime;
 
                     p.vx *= 0.95; // Drag
                     p.vy *= 0.95;
 
-                    p.life--;
+                    p.life = p.life - 2 * deltaTime;
 
                     if (p.life <= 0) {
                         particles.splice(i, 1);
@@ -995,7 +1015,7 @@
                 
                 ctx.translate(-camera.x, -camera.y);
 
-                updateParticles();
+                updateParticles(deltaTime);
                 drawParticles();
 
                 for (let i = 1; i < polygons.length; i++) {
