@@ -306,11 +306,11 @@
                 const amount = Math.floor(rand(5, 10));
                 for (let i = 0; i < amount; i++) {
                     const particle = [];
-                    particle.x = poly.cx;
-                    particle.y = poly.cy;
+                    particle.x = poly.cx + rand(0, poly.size) - poly.size / 2;
+                    particle.y = poly.cy + rand(0, poly.size) - poly.size / 2;
                     particle.vx = rand(10, 20) - 15;
                     particle.vy = rand(10, 20) - 15;
-                    particle.radius = Math.round(rand(2, 5));
+                    particle.radius = rand(Math.max(3, poly.size / 100), Math.min(10, poly.size / 10))
                     particle.life = rand(70, 200);
                     particle.hue = poly.hue;
 
