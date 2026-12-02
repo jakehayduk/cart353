@@ -410,6 +410,7 @@
             function start() {
                 polygons.push(createPoly(true, 3, 50));
                 player = polygons[0];
+                let points = 0;
 
                 let up = false;
                 let down = false;
@@ -957,6 +958,7 @@
                                             polyA.attacked = 100;
                                             if (polyA.health < 2000 && i == 0) {
                                                 polyA.health += polyB.size * 5;
+                                                points++;
                                             }
                                             if (polyA.health < 300 && i !== 0) {
                                                 polyA.health += polyB.size * 3;
@@ -1137,6 +1139,10 @@
                     ctx.fillStyle = "white";
                     ctx.font = "16px monospace";
                     ctx.fillText(displayFps.toFixed(0), 10, 25); 
+
+                    ctx.fillStyle = "white";
+                    ctx.font = "bold 30px sans-serif";
+                    ctx.fillText("POINTS: " + points, 30, canvas.height - 60); 
                     
                     requestAnimationFrame(loop);
                 }
