@@ -123,6 +123,28 @@
             transition: all 0.5s;
             transform: translateX(50px);
         }
+
+        .start {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            z-index: 2;
+            background-color: rgb(233, 157, 165);
+        }
+
+        .start button {
+            height: min-content;
+            scale: 2;
+            border: black 5px solid;
+            user-select: none;
+        }
+
+        #game-over-restart {
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -139,6 +161,10 @@
             </div>
         </div>
         
+    </div>
+    <div class="start">
+        <button id="start-button">START GAME</button>
+        <button id="game-over-restart">RESTART GAME</button>
     </div>
     <canvas id="particleCanvas"></canvas>
     <script>
@@ -180,29 +206,6 @@
                 }
             });
 
-            const switchButton = document.querySelector('.switch');
-            const toggle = document.querySelector('.toggle');
-            let particleToggle = true;
-            switchButton.addEventListener('click', function() {
-                if (!particleToggle) {
-                    particleToggle = true;
-                    toggle.style.transform = "translateX(50px)";
-                    switchButton.style.backgroundColor = "white";
-                } else {
-                    particleToggle = false;
-                    toggle.style.transform = "translateX(0px)";
-                    switchButton.style.backgroundColor = "grey";
-                }
-            })
-
-            const restart = document.getElementById('restart');
-            restart.addEventListener('click', function() {
-                particles = [];
-                polygons = [];
-                polygons.push(createPoly(true, 3, 50));
-                player = polygons[0];
-            })
-
             canvas.width = canvas.clientWidth;
             canvas.height = canvas.clientHeight;
 
@@ -219,7 +222,58 @@
 
             window.addEventListener('resize', handleResize);
 
-            const gravity = 0;
+            const switchButton = document.querySelector('.switch');
+            const toggle = document.querySelector('.toggle');
+            let particleToggle = true;
+            switchButton.addEventListener('click', function() {
+                if (!particleToggle) {
+                    particleToggle = true;
+                    toggle.style.transform = "translateX(50px)";
+                    switchButton.style.backgroundColor = "white";
+                } else {
+                    particleToggle = false;
+                    toggle.style.transform = "translateX(0px)";
+                    switchButton.style.backgroundColor = "grey";
+                }
+            })
+
+            const startScreen = document.querySelector('.start');
+            const startButton = document.getElementById('start-button');
+            const restart = document.getElementById('restart');
+            const gameOverRestart = document.getElementById('game-over-restart');
+            startButton.addEventListener('click', function() {
+                startScreen.style.display = "none";
+                start();
+            })
+
+            function restartGame() {
+                startScreen.style.display = "none";
+                particles = [];
+                polygons = [];
+                polygons.push(createPoly(true, 3, 50));
+                player = polygons[0];
+            }
+
+            restart.addEventListener('click', function() {
+                restartGame();
+            })
+
+            gameOverRestart.addEventListener('click', function() {
+                restartGame();
+            })
+
+            function end() {
+                startScreen.style.display = "flex";
+                startButton.style.display = "none";
+                gameOverRestart.style.display = "block";
+            }
+
+
+            let particles = [];
+            let polygons = [];
+            let spawnPolygons = [];
+            let player = null;
+            let spawnRadius = 5000;
 
             const rand = (min, max) => Math.random() * (max - min) + min;
             const lerp = (a, b, t) => a * (1 - t) + b * t;
@@ -231,126 +285,6 @@
                 return Math.hypot(dx, dy);
             }
 
-            // let mouseX;
-            // let mouseY;
-            // let mouseX2;
-            // let mouseY2;
-            // let mouseVX;
-            // let mouseVY;
-            
-            // canvas.addEventListener('mousemove', (e) => {
-                
-            //     mouseX2 = mouseX;
-            //     mouseY2 = mouseY;
-
-            //     mouseX = e.offsetX;
-            //     mouseY = e.offsetY;
-
-            //     mouseVX = mouseX - mouseX2;
-            //     mouseVY = mouseY - mouseY2;
-            // })
-
-            let up = false;
-            let down = false;
-            let left = false;
-            let right = false;
-            
-            window.addEventListener('keydown', (e) => {
-                
-                switch (e.key) {
-                    case "ArrowUp" :
-                    case "w":
-                        up = true;
-                        break;
-                    case "ArrowDown":
-                    case "s":
-                        down = true;
-                        break;
-                    case "ArrowLeft" :
-                    case "a":
-                        left = true;
-                        break;
-                    case "ArrowRight":
-                    case "d":
-                        right = true;
-                        break;
-                }
-            })
-
-            window.addEventListener('keyup', (e) => {
-                
-                switch (e.key) {
-                    case "ArrowUp" :
-                    case "w":
-                        up = false;
-                        break;
-                    case "ArrowDown":
-                    case "s":
-                        down = false;
-                        break;
-                    case "ArrowLeft" :
-                    case "a":
-                        left = false;
-                        break;
-                    case "ArrowRight":
-                    case "d":
-                        right = false;
-                        break;
-                }
-            })
-
-            let particles = [];
-
-            function explosion(poly) {
-                if (!particleToggle) return;
-                const amount = Math.floor(rand(5, 10));
-                for (let i = 0; i < amount; i++) {
-                    const particle = [];
-                    particle.x = poly.cx + rand(0, poly.size) - poly.size / 2;
-                    particle.y = poly.cy + rand(0, poly.size) - poly.size / 2;
-                    particle.vx = rand(10, 20) - 15;
-                    particle.vy = rand(10, 20) - 15;
-                    particle.radius = rand(Math.max(3, poly.size / 100), Math.min(10, poly.size / 10))
-                    particle.life = rand(70, 200);
-                    particle.hue = poly.hue;
-
-                    particles.push(particle);
-                }
-            }
-
-            function updateParticles(deltaTime) {
-                for (let i = particles.length - 1; i >=0; i--) {
-                    const p = particles[i];
-
-                    p.x += p.vx * deltaTime;
-                    p.y += p.vy * deltaTime;
-
-                    p.vx *= 0.95; // Drag
-                    p.vy *= 0.95;
-
-                    p.life = p.life - 2 * deltaTime;
-
-                    if (p.life <= 0) {
-                        particles.splice(i, 1);
-                    }
-                }
-            }
-
-            function drawParticles() {
-                for (const p of particles) {
-                    ctx.save();
-                    const color = `hsla(${p.hue}, 100%, 50%, ${p.life / 100})`;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-                    ctx.fillStyle = color;
-                    ctx.fill();
-                    ctx.restore();
-                }
-            }
-
-            let polygons = [];
-            let spawnPolygons = [];
-            let spawnRadius = 5000;
             function createPoly(isPlayer, vertNum, size, duplicate, pos, hue, vel, speedDemon, traitor) {
                 const points = [];
 
@@ -470,637 +404,746 @@
                     }
                 }
                 
-
                 return points;
             }
 
-            polygons.push(createPoly(true, 3, 50)); // pass true to indicate it is the player shape.
-            // create the player shape and use this shorthand for accessing the player node easily
-            let player = polygons[0];
+            function start() {
+                polygons.push(createPoly(true, 3, 50));
+                player = polygons[0];
 
-            // for (let i = 0; i < 300; i++) {
-            //     polygons.push(createPoly(false, rand(4, 14), rand(20, 200)));
-            // }
-
-
-            // SAT
-
-            function getAxes(vertices) {
-                let axes = [];
-                for (let i = 0; i < vertices.length; i++) {
-                    let p1 = vertices[i];
-                    let p2 = vertices[(i + 1) % vertices.length];
-
-                    // subtract vertices to get each edge (with x and y vectors)
-                    let edge = {x: p2.x - p1.x, y: p2.y - p1.y};
-
-                    let normal = {x: -edge.y, y: edge.x};
-                    let length = Math.sqrt(normal.x * normal.x + normal.y * normal.y);
-
-                    axes.push({
-                        x: normal.x / length,
-                        y: normal.y / length
-                    })
-                }
-
-                return axes;
-            }
-
-            function project(vertices, axis) {
-                let min = (vertices[0].x * axis.x) + (vertices[0].y * axis.y);
-                let max = min;
-
-                for (let i = 1; i < vertices.length; i++) {
-                    // dot product projection
-                    let projection = (vertices[i].x * axis.x) + (vertices[i].y * axis.y);
-
-                    if (projection < min) {min = projection;}
-                    if (projection > max) {max = projection;}
-                }
-                // return the projected 1D shadow shape
-                return {min: min, max: max}; 
-            }
-
-            function checkCollision(shapeA, shapeB) {
-                let axes = [...getAxes(shapeA), ...getAxes(shapeB)];
-                let minOverlap = Infinity;
-                let smallestAxis = null;
+                let up = false;
+                let down = false;
+                let left = false;
+                let right = false;
                 
-                for (let axis of axes) {
-                    let shadowA = project(shapeA, axis);
-                    let shadowB = project(shapeB, axis);
-
-                    if (shadowA.max < shadowB.min || shadowB.max < shadowA.min) {
-                        return {colliding: false}; // no collision
-                    }
-
-                    let overlap = Math.min(shadowA.max, shadowB.max) - Math.max(shadowA.min, shadowB.min);
-                    if (overlap < minOverlap) {
-                        minOverlap = overlap;
-                        smallestAxis = axis;
-                    }
-                }
-
-                let centerA = {x: shapeA.cx, y: shapeA.cy};
-                let centerB = {x: shapeB.cx, y: shapeB.cy};
-                let dirX = centerB.x - centerA.x;
-                let dirY = centerB.y - centerA.y;
-
-                if ((dirX * smallestAxis.x + dirY * smallestAxis.y) < 0) {
-                    smallestAxis = {x: -smallestAxis.x, y: -smallestAxis.y};
-                }
-
-                return {
-                    colliding: true,
-                    normal: smallestAxis,
-                    depth: minOverlap
-                }; // collision
-            }
-
-            function drawPolygon(poly) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(poly[0].x, poly[0].y);
-                for (let i = 1; i < poly.length; i++) {
-                    ctx.lineTo(poly[i].x, poly[i].y);
-                }
-                ctx.closePath();
-                ctx.fillStyle = "hsla(" + poly.hue + ", " + poly.health + "%, 50%, 1)";
-                ctx.fill();
-
-                ctx.clip();
-                
-                ctx.strokeStyle = "hsla(" + poly.hue + ", " + poly.health + "%, 30%, 1)"
-                ctx.lineWidth = Math.max(10, poly.size / 5);
-                ctx.stroke();
-                ctx.restore();
-            };
-
-            function getCenter(vertices) {
-                // find the shape's center
-                let centerX = 0;
-                let centerY = 0;
-
-                for (let i = 0; i < vertices.length; i++) {
-                    centerX += vertices[i].x;
-                    centerY += vertices[i].y;
-                }
-                
-                centerX = centerX / vertices.length;
-                centerY = centerY / vertices.length;
-
-                return {x: centerX, y: centerY};
-            }
-
-            function rotatePolygon(vertices, angle) {
-                let centerX = vertices.cx;
-                let centerY = vertices.cy;
-
-                const cos = Math.cos(angle);
-                const sin = Math.sin(angle);
-
-                for (let i = 0; i < vertices.length; i++) {
-                    let point = vertices[i];
-
-                    let dx = point.x - centerX;
-                    let dy = point.y - centerY;
-
-                    let rotatedX = dx * cos - dy * sin;
-                    let rotatedY = dx * sin + dy * cos;
-
-                    point.x = centerX + rotatedX;
-                    point.y = centerY + rotatedY;
-                }
-
-                vertices.rot += angle;
-            }
-
-            function getContactPoint(shapeA, normal) {
-                // Find the vertex on shapeA that penetrates furthest into shapeB along the normal
-                let deepestVertex = shapeA[0];
-                let maxDist = -Infinity;
-
-                for (let i = 0; i < shapeA.length; i++) {
-                    let v = shapeA[i];
-                    // Project vertex along normal relative to shape B's center or position
-                    let dist = (v.x * normal.x) + (v.y * normal.y);
-                    if (dist > maxDist) {
-                        maxDist = dist;
-                        deepestVertex = v;
-                    }
-                }
-                return deepestVertex;
-            }
-
-            function createDuplicates(poly) {
-                explosion(poly);
-                if (poly.dup || poly.health >= 10 || poly.dead || poly.vertNum == 3) return;
-
-                poly.dead = true;
-                const duplicate = poly.size < 100;
-                const duplicateVert = poly.vertNum;
-                const duplicateNum = Math.floor(rand(2, 6));
-                const duplicateSize = poly.size / duplicateNum;
-                const duplicateHue = poly.hue;
-                const duplicateDemon = poly.speedDemon;
-                const duplicateTraitor = poly.traitor;
-
-                for (let d = 0; d < duplicateNum; d++) {
-                    let angle = (d / duplicateNum) * Math.PI * 2;
-                    let radius = duplicateSize * 2;
-
-                    let duplicatePos = {
-                        x: poly.cx + Math.cos(angle) * radius,
-                        y: poly.cy + Math.sin(angle) * radius
-                    };
+                window.addEventListener('keydown', (e) => {
                     
-                    let duplicateVel = {
-                        x: rand(0, 14) - 7,
-                        y: rand(0, 14) - 7
+                    switch (e.key) {
+                        case "ArrowUp" :
+                        case "w":
+                            up = true;
+                            break;
+                        case "ArrowDown":
+                        case "s":
+                            down = true;
+                            break;
+                        case "ArrowLeft" :
+                        case "a":
+                            left = true;
+                            break;
+                        case "ArrowRight":
+                        case "d":
+                            right = true;
+                            break;
                     }
-                    // player.vx = 0;
-                    // player.vy = 0;
-                    // player.av = 0;
-                    spawnPolygons.push(createPoly(false, duplicateVert, duplicateSize, duplicate, duplicatePos, duplicateHue, duplicateVel, duplicateDemon, duplicateTraitor));
-                }
-            }
+                })
 
-            let friction = 1;
-            let maxSpeed = 2.5;
-            let maxRotSpeed = maxSpeed / 20;
-
-            let camera = {
-                x: canvas.width,
-                y: canvas.height,
-                scaleLerp: 0.5,
-                init: false,
-                scale: false
-            }
-
-            function draw(deltaTime) {
-                
-                if (polygons.length < 100) {
-                    polygons.push(createPoly(false, rand(4, 14), rand(20, 200)));
-                }
-                for (let i = 0; i < polygons.length; i++) {
-                    polygons[i].cx = getCenter(polygons[i]).x;
-                    polygons[i].cy = getCenter(polygons[i]).y;
-                }
-                let playerCenter = {x: polygons[0].cx, y: polygons[0].cy};
-
-                if (!deltaTime) { deltaTime = 1; }
-
-                friction = 0.98 - deltaTime / 50;
-
-                if (up) {
-                    player.vy += Math.sin(player.rot) * 0.1 * maxSpeed;
-                    player.vx += Math.cos(player.rot) * 0.1 * maxSpeed;
-                } else if (down) {
-                    player.vy += Math.sin(player.rot) * -0.1 * maxSpeed;
-                    player.vx += Math.cos(player.rot) * -0.1 * maxSpeed;
-                }
-                
-                player.vy *= friction;
-                player.vx *= friction;
-
-                if (left) {
-                    player.av -= 0.01 * deltaTime;
+                window.addEventListener('keyup', (e) => {
                     
-                } else if (right) {
-                    player.av += 0.01 * deltaTime;
-                } 
-
-                player.av *= friction;
-
-                player.av = Math.min(Math.max(player.av, -maxRotSpeed), maxRotSpeed);
-
-                for (let i = 0; i < polygons.length; i++) {
-                    let poly = polygons[i];
-
-                    if (i > 0) {
-                        poly.vx += Math.cos(poly.rot) * 0.1 * poly.speed;
-                        poly.vy += Math.sin(poly.rot) * 0.1 * poly.speed;
-                        poly.vx *= friction;
-                        poly.vy *= friction;
-                        poly.av *= friction;
+                    switch (e.key) {
+                        case "ArrowUp" :
+                        case "w":
+                            up = false;
+                            break;
+                        case "ArrowDown":
+                        case "s":
+                            down = false;
+                            break;
+                        case "ArrowLeft" :
+                        case "a":
+                            left = false;
+                            break;
+                        case "ArrowRight":
+                        case "d":
+                            right = false;
+                            break;
                     }
+                })
 
-                    if (poly.av !== 0) {
-                        rotatePolygon(poly, poly.av * deltaTime);
+                particles = [];
+
+                function explosion(poly) {
+                    if (!particleToggle) return;
+                    const amount = Math.floor(rand(5, 10));
+                    for (let i = 0; i < amount; i++) {
+                        const particle = [];
+                        particle.x = poly.cx + rand(0, poly.size) - poly.size / 2;
+                        particle.y = poly.cy + rand(0, poly.size) - poly.size / 2;
+                        particle.vx = rand(10, 20) - 15;
+                        particle.vy = rand(10, 20) - 15;
+                        particle.radius = rand(Math.max(3, poly.size / 100), Math.min(10, poly.size / 10))
+                        particle.life = rand(70, 200);
+                        particle.hue = poly.hue;
+
+                        particles.push(particle);
                     }
                 }
-                
-                
-                // update all polygon positions (including player)
-                for (let n = 0; n < polygons.length; n++) {
-                    for (let i = 0; i < polygons[n].length; i++) {
-                        polygons[n][i].y = polygons[n][i].y + polygons[n].vy * deltaTime;
-                        polygons[n][i].x = polygons[n][i].x + polygons[n].vx * deltaTime;
-                    }
-                    if (n > 0) {
-                        let polyCenter = {x: polygons[n].cx, y: polygons[n].cy};
 
-                        // anticipate where the player or target will be next to the degree of the polygon's foresight
-                        let anticipatedTargetCenter;
-                        let closestCenter;
-                        if (polygons[n].traitor) {
-                            let closestDist = Infinity;
-                            let closestPoly = 0;
-                            for (let d = 1; d < polygons.length; d++) {
-                                if (n !== d) {
-                                    let polyDistCenter = {x: polygons[d].cx, y: polygons[d].cy};
-                                    let polyDist = dist(polyDistCenter, polyCenter);
-                                    if (polyDist < closestDist) {
-                                        closestDist = polyDist;
-                                        closestPoly = d;
+                function updateParticles(deltaTime) {
+                    for (let i = particles.length - 1; i >=0; i--) {
+                        const p = particles[i];
+
+                        p.x += p.vx * deltaTime;
+                        p.y += p.vy * deltaTime;
+
+                        p.vx *= 0.95; // Drag
+                        p.vy *= 0.95;
+
+                        p.life = p.life - 2 * deltaTime;
+
+                        if (p.life <= 0) {
+                            particles.splice(i, 1);
+                        }
+                    }
+                }
+
+                function drawParticles() {
+                    for (const p of particles) {
+                        ctx.save();
+                        const color = `hsla(${p.hue}, 100%, 50%, ${p.life / 100})`;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                        ctx.fillStyle = color;
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+
+                
+
+                // polygons.push(createPoly(true, 3, 50)); // pass true to indicate it is the player shape.
+                // create the player shape and use this shorthand for accessing the player node easily
+                
+
+                // for (let i = 0; i < 300; i++) {
+                //     polygons.push(createPoly(false, rand(4, 14), rand(20, 200)));
+                // }
+
+
+                // SAT
+
+                function getAxes(vertices) {
+                    let axes = [];
+                    for (let i = 0; i < vertices.length; i++) {
+                        let p1 = vertices[i];
+                        let p2 = vertices[(i + 1) % vertices.length];
+
+                        // subtract vertices to get each edge (with x and y vectors)
+                        let edge = {x: p2.x - p1.x, y: p2.y - p1.y};
+
+                        let normal = {x: -edge.y, y: edge.x};
+                        let length = Math.sqrt(normal.x * normal.x + normal.y * normal.y);
+
+                        axes.push({
+                            x: normal.x / length,
+                            y: normal.y / length
+                        })
+                    }
+
+                    return axes;
+                }
+
+                function project(vertices, axis) {
+                    let min = (vertices[0].x * axis.x) + (vertices[0].y * axis.y);
+                    let max = min;
+
+                    for (let i = 1; i < vertices.length; i++) {
+                        // dot product projection
+                        let projection = (vertices[i].x * axis.x) + (vertices[i].y * axis.y);
+
+                        if (projection < min) {min = projection;}
+                        if (projection > max) {max = projection;}
+                    }
+                    // return the projected 1D shadow shape
+                    return {min: min, max: max}; 
+                }
+
+                function checkCollision(shapeA, shapeB) {
+                    let axes = [...getAxes(shapeA), ...getAxes(shapeB)];
+                    let minOverlap = Infinity;
+                    let smallestAxis = null;
+                    
+                    for (let axis of axes) {
+                        let shadowA = project(shapeA, axis);
+                        let shadowB = project(shapeB, axis);
+
+                        if (shadowA.max < shadowB.min || shadowB.max < shadowA.min) {
+                            return {colliding: false}; // no collision
+                        }
+
+                        let overlap = Math.min(shadowA.max, shadowB.max) - Math.max(shadowA.min, shadowB.min);
+                        if (overlap < minOverlap) {
+                            minOverlap = overlap;
+                            smallestAxis = axis;
+                        }
+                    }
+
+                    let centerA = {x: shapeA.cx, y: shapeA.cy};
+                    let centerB = {x: shapeB.cx, y: shapeB.cy};
+                    let dirX = centerB.x - centerA.x;
+                    let dirY = centerB.y - centerA.y;
+
+                    if ((dirX * smallestAxis.x + dirY * smallestAxis.y) < 0) {
+                        smallestAxis = {x: -smallestAxis.x, y: -smallestAxis.y};
+                    }
+
+                    return {
+                        colliding: true,
+                        normal: smallestAxis,
+                        depth: minOverlap
+                    }; // collision
+                }
+
+                function drawPolygon(poly) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(poly[0].x, poly[0].y);
+                    for (let i = 1; i < poly.length; i++) {
+                        ctx.lineTo(poly[i].x, poly[i].y);
+                    }
+                    ctx.closePath();
+                    ctx.fillStyle = "hsla(" + poly.hue + ", " + poly.health + "%, 50%, 1)";
+                    ctx.fill();
+
+                    ctx.clip();
+                    
+                    ctx.strokeStyle = "hsla(" + poly.hue + ", " + poly.health + "%, 30%, 1)"
+                    ctx.lineWidth = Math.max(10, poly.size / 5);
+                    ctx.stroke();
+                    ctx.restore();
+                };
+
+                function getCenter(vertices) {
+                    // find the shape's center
+                    let centerX = 0;
+                    let centerY = 0;
+
+                    for (let i = 0; i < vertices.length; i++) {
+                        centerX += vertices[i].x;
+                        centerY += vertices[i].y;
+                    }
+                    
+                    centerX = centerX / vertices.length;
+                    centerY = centerY / vertices.length;
+
+                    return {x: centerX, y: centerY};
+                }
+
+                function rotatePolygon(vertices, angle) {
+                    let centerX = vertices.cx;
+                    let centerY = vertices.cy;
+
+                    const cos = Math.cos(angle);
+                    const sin = Math.sin(angle);
+
+                    for (let i = 0; i < vertices.length; i++) {
+                        let point = vertices[i];
+
+                        let dx = point.x - centerX;
+                        let dy = point.y - centerY;
+
+                        let rotatedX = dx * cos - dy * sin;
+                        let rotatedY = dx * sin + dy * cos;
+
+                        point.x = centerX + rotatedX;
+                        point.y = centerY + rotatedY;
+                    }
+
+                    vertices.rot += angle;
+                }
+
+                function getContactPoint(shapeA, normal) {
+                    // Find the vertex on shapeA that penetrates furthest into shapeB along the normal
+                    let deepestVertex = shapeA[0];
+                    let maxDist = -Infinity;
+
+                    for (let i = 0; i < shapeA.length; i++) {
+                        let v = shapeA[i];
+                        // Project vertex along normal relative to shape B's center or position
+                        let dist = (v.x * normal.x) + (v.y * normal.y);
+                        if (dist > maxDist) {
+                            maxDist = dist;
+                            deepestVertex = v;
+                        }
+                    }
+                    return deepestVertex;
+                }
+
+                function createDuplicates(poly) {
+                    explosion(poly);
+                    if (poly.dup || poly.health >= 10 || poly.dead || poly.vertNum == 3) return;
+
+                    poly.dead = true;
+                    const duplicate = poly.size < 100;
+                    const duplicateVert = poly.vertNum;
+                    const duplicateNum = Math.floor(rand(2, 6));
+                    const duplicateSize = poly.size / duplicateNum;
+                    const duplicateHue = poly.hue;
+                    const duplicateDemon = poly.speedDemon;
+                    const duplicateTraitor = poly.traitor;
+
+                    for (let d = 0; d < duplicateNum; d++) {
+                        let angle = (d / duplicateNum) * Math.PI * 2;
+                        let radius = duplicateSize * 2;
+
+                        let duplicatePos = {
+                            x: poly.cx + Math.cos(angle) * radius,
+                            y: poly.cy + Math.sin(angle) * radius
+                        };
+                        
+                        let duplicateVel = {
+                            x: rand(0, 14) - 7,
+                            y: rand(0, 14) - 7
+                        }
+                        // player.vx = 0;
+                        // player.vy = 0;
+                        // player.av = 0;
+                        spawnPolygons.push(createPoly(false, duplicateVert, duplicateSize, duplicate, duplicatePos, duplicateHue, duplicateVel, duplicateDemon, duplicateTraitor));
+                    }
+                }
+
+                let friction = 1;
+                let maxSpeed = 2.5;
+                let maxRotSpeed = maxSpeed / 20;
+
+                let camera = {
+                    x: canvas.width,
+                    y: canvas.height,
+                    scaleLerp: 0.5,
+                    init: false,
+                    scale: false
+                }
+
+                function draw(deltaTime) {
+                    
+                    if (polygons.length < 100) {
+                        polygons.push(createPoly(false, rand(4, 14), rand(20, 200)));
+                    }
+                    for (let i = 0; i < polygons.length; i++) {
+                        polygons[i].cx = getCenter(polygons[i]).x;
+                        polygons[i].cy = getCenter(polygons[i]).y;
+                    }
+                    let playerCenter = {x: polygons[0].cx, y: polygons[0].cy};
+
+                    if (!deltaTime) { deltaTime = 1; }
+
+                    friction = 0.98 - deltaTime / 50;
+
+                    if (up) {
+                        player.vy += Math.sin(player.rot) * 0.1 * maxSpeed;
+                        player.vx += Math.cos(player.rot) * 0.1 * maxSpeed;
+                    } else if (down) {
+                        player.vy += Math.sin(player.rot) * -0.1 * maxSpeed;
+                        player.vx += Math.cos(player.rot) * -0.1 * maxSpeed;
+                    }
+                    
+                    player.vy *= friction;
+                    player.vx *= friction;
+
+                    if (left) {
+                        player.av -= 0.01 * deltaTime;
+                        
+                    } else if (right) {
+                        player.av += 0.01 * deltaTime;
+                    } 
+
+                    player.av *= friction;
+
+                    player.av = Math.min(Math.max(player.av, -maxRotSpeed), maxRotSpeed);
+
+                    for (let i = 0; i < polygons.length; i++) {
+                        let poly = polygons[i];
+
+                        if (i > 0) {
+                            poly.vx += Math.cos(poly.rot) * 0.1 * poly.speed;
+                            poly.vy += Math.sin(poly.rot) * 0.1 * poly.speed;
+                            poly.vx *= friction;
+                            poly.vy *= friction;
+                            poly.av *= friction;
+                        }
+
+                        if (poly.av !== 0) {
+                            rotatePolygon(poly, poly.av * deltaTime);
+                        }
+                    }
+                    
+                    
+                    // update all polygon positions (including player)
+                    for (let n = 0; n < polygons.length; n++) {
+                        for (let i = 0; i < polygons[n].length; i++) {
+                            polygons[n][i].y = polygons[n][i].y + polygons[n].vy * deltaTime;
+                            polygons[n][i].x = polygons[n][i].x + polygons[n].vx * deltaTime;
+                        }
+                        if (n > 0) {
+                            let polyCenter = {x: polygons[n].cx, y: polygons[n].cy};
+
+                            // anticipate where the player or target will be next to the degree of the polygon's foresight
+                            let anticipatedTargetCenter;
+                            let closestCenter;
+                            if (polygons[n].traitor) {
+                                let closestDist = Infinity;
+                                let closestPoly = 0;
+                                for (let d = 1; d < polygons.length; d++) {
+                                    if (n !== d) {
+                                        let polyDistCenter = {x: polygons[d].cx, y: polygons[d].cy};
+                                        let polyDist = dist(polyDistCenter, polyCenter);
+                                        if (polyDist < closestDist) {
+                                            closestDist = polyDist;
+                                            closestPoly = d;
+                                        }
                                     }
                                 }
-                            }
-                            closestCenter = {x: polygons[closestPoly].cx, y: polygons[closestPoly].cy};
-                            anticipatedTargetCenter = {x: closestCenter.x + player.vx * polygons[n].foresight, y: closestCenter.y + player.vy * polygons[n].foresight}
-                        } else {
-                            anticipatedTargetCenter = {x: playerCenter.x + player.vx * polygons[n].foresight, y: playerCenter.y + player.vy * polygons[n].foresight}
-                        }
-                        
-                        let distance = dist(polyCenter, anticipatedTargetCenter);
-
-                        if (distance < polygons[n].sightRadius) {
-                            let angleToPlayer = Math.atan2(anticipatedTargetCenter.y - polyCenter.y, anticipatedTargetCenter.x - polyCenter.x);
-
-                            let angleDiff = Math.atan2(Math.sin(angleToPlayer - polygons[n].rot), Math.cos(angleToPlayer - polygons[n].rot));
-
-                            polygons[n].av += angleDiff * 0.005;
-
-                            polygons[n].av *= 0.85; 
-
-                            polygons[n].rot += polygons[n].av;
-                            
-                            rotatePolygon(polygons[n], polygons[n].av);
-                            let attraction = 1;
-                            if (polygons[n].size < player.size / 2) {
-                                attraction = Math.max((10 - (distance / 100)) / 4, 1);
-                                polygons[n].vx += Math.cos(polygons[n].rot) * 0.1 * attraction;
-                                polygons[n].vy += Math.sin(polygons[n].rot) * 0.1 * attraction;
+                                closestCenter = {x: polygons[closestPoly].cx, y: polygons[closestPoly].cy};
+                                anticipatedTargetCenter = {x: closestCenter.x + player.vx * polygons[n].foresight, y: closestCenter.y + player.vy * polygons[n].foresight}
                             } else {
-                                polygons[n].vx += Math.cos(polygons[n].rot) * 0.5 * polygons[n].speed;
-                                polygons[n].vy += Math.sin(polygons[n].rot) * 0.5 * polygons[n].speed;
+                                anticipatedTargetCenter = {x: playerCenter.x + player.vx * polygons[n].foresight, y: playerCenter.y + player.vy * polygons[n].foresight}
                             }
-                        }
-
-                        else {
-                            polygons[n].decisionTrigger ++;
-                            if (polygons[n].decisionTrigger >= polygons[n].decisionTime) {
-                                polygons[n].decisionTrigger = 0;
-                                polygons[n].decisionAngle = polygons[n].rot + (((rand(0, 360) - 180) * Math.PI) / 180) * (polygons[n].decisiveness);
-                            }
-
-                            let angleDiff = Math.atan2(Math.sin(polygons[n].decisionAngle - polygons[n].rot), Math.cos(polygons[n].decisionAngle - polygons[n].rot));
-
-                            polygons[n].av += angleDiff * 0.005;
-                            polygons[n].av *= 0.25;
-                            polygons[n].rot += polygons[n].av;
-                            rotatePolygon(polygons[n], polygons[n].av);
-                        }
-
-                        // remove far away polygons (new ones will automatically spawn)
-                        if (dist(polyCenter, playerCenter) > spawnRadius) {
-                            polygons.splice(n, 1);
-                        }
-                    }
-                }
-                
-
-                ctx.clearRect(0,0,canvas.width, canvas.height);
-
-                // collision reaction chain
-                for (let i = 0; i < polygons.length; i++) {
-                    // check every combination minus the duplicates
-                    for (let n = i + 1; n < polygons.length; n++) {
-                        let polyA = polygons[i];
-                        let polyB = polygons[n];
-                        
-                        let centerA = {x: polyA.cx, y: polyA.cy};
-                        let centerB = {x: polyB.cx, y: polyB.cy};
-
-                        let collision = { colliding: false };
-                        // do a preliminary lightweight check to see if the polygons are close enough before implementing SAT collision checks
-                        let dx = Math.abs(centerA.x - centerB.x);
-                        let dy = Math.abs(centerA.y - centerB.y);
-                        let polySizes = polyA.size + polyB.size;
-                        if (dx < polySizes + 30 && dy < polySizes + 30) {
-                            collision = checkCollision(polyA, polyB);
-                        }
-                        
-                        if (collision.colliding) {
                             
-                            let percent = 0.2; // separation percentage
-                            let slop = 0.5;
-                            let correctionDepth = Math.max(0, collision.depth - slop);
+                            let distance = dist(polyCenter, anticipatedTargetCenter);
 
-                            let massA = polyA.size * polyA.size;
-                            let massB = polyB.size * polyB.size;
-                            let invMassA = 1 / massA;
-                            let invMassB = 1 / massB;
+                            if (distance < polygons[n].sightRadius) {
+                                let angleToPlayer = Math.atan2(anticipatedTargetCenter.y - polyCenter.y, anticipatedTargetCenter.x - polyCenter.x);
 
-                            let inertiaA = massA * polyA.size * polyA.size;
-                            let inertiaB = massB * polyB.size * polyB.size;
-                            let invInertiaA = 1 / (inertiaA * 0.1); 
-                            let invInertiaB = 1 / (inertiaB * 0.1);
-                            let totalInvMass = invMassA + invMassB;
+                                let angleDiff = Math.atan2(Math.sin(angleToPlayer - polygons[n].rot), Math.cos(angleToPlayer - polygons[n].rot));
 
-                            if (correctionDepth > 0 && totalInvMass > 0) {
-                                let correctionAdj = correctionDepth / totalInvMass;
-                                let correctionX = collision.normal.x * correctionAdj;
-                                let correctionY = collision.normal.y * correctionAdj;
+                                polygons[n].av += angleDiff * 0.005;
 
-                                // absorb shapes if they are half the size of the player
-                                if (i == 0 && polyB.size < polyA.size / 2) {
+                                polygons[n].av *= 0.85; 
 
-                                } else {
-                                    for (let v of polyA) {
-                                        v.x -= correctionX * invMassA;
-                                        v.y -= correctionY * invMassA;
-                                    }
-                                    for (let v of polyB) {
-                                        v.x += correctionX * invMassB;
-                                        v.y += correctionY * invMassB;
-                                    }
-
-                                    // add a little bounce to it
-                                    polyA.vx -= correctionX * 2 * invMassA * friction;
-                                    polyA.vy -= correctionY * 2 * invMassA * friction;
-                                    polyB.vx += correctionX * 2 * invMassB * friction;
-                                    polyB.vy += correctionY * 2 * invMassB * friction;
-                                }
+                                polygons[n].rot += polygons[n].av;
                                 
+                                rotatePolygon(polygons[n], polygons[n].av);
+                                let attraction = 1;
+                                if (polygons[n].size < player.size / 2) {
+                                    attraction = Math.max((10 - (distance / 100)) / 4, 1);
+                                    polygons[n].vx += Math.cos(polygons[n].rot) * 0.1 * attraction;
+                                    polygons[n].vy += Math.sin(polygons[n].rot) * 0.1 * attraction;
+                                } else {
+                                    polygons[n].vx += Math.cos(polygons[n].rot) * 0.5 * polygons[n].speed;
+                                    polygons[n].vy += Math.sin(polygons[n].rot) * 0.5 * polygons[n].speed;
+                                }
                             }
 
-
-                            // find contact points for both shapes relative to the collision normal
-                            let contactA = getContactPoint(polyA, collision.normal);
-                            let contactB = getContactPoint(polyB, collision.normal);
-
-                            // the contact point is the midpoint between the interacting surface points
-                            let contact = {
-                                x: (contactA.x + contactB.x) / 2,
-                                y: (contactA.y + contactB.y) / 2
-                            };
-
-                            let rxA = contact.x - centerA.x;
-                            let ryA = contact.y - centerA.y;
-                            let rxB = contact.x - centerB.x;
-                            let ryB = contact.y - centerB.y;
-
-                            let contactVxA = polyA.vx - polyA.av * ryA;
-                            let contactVyA = polyA.vy + polyA.av * rxA;
-                            let contactVxB = polyB.vx - polyB.av * ryB;
-                            let contactVyB = polyB.vy + polyB.av * rxB;
-
-                            let relVelX = contactVxA - contactVxB;
-                            let relVelY = contactVyA - contactVyB;
-                            let normalVel = relVelX * collision.normal.x + relVelY * collision.normal.y;
-
-                            if (normalVel > 0) {
-                                let restitution = 0.3;
-                                if (Math.abs(normalVel) < 0.5) {
-                                    restitution = 0;
+                            else {
+                                polygons[n].decisionTrigger ++;
+                                if (polygons[n].decisionTrigger >= polygons[n].decisionTime) {
+                                    polygons[n].decisionTrigger = 0;
+                                    polygons[n].decisionAngle = polygons[n].rot + (((rand(0, 360) - 180) * Math.PI) / 180) * (polygons[n].decisiveness);
                                 }
 
-                                let rCrossNA = (rxA * collision.normal.y) - (ryA * collision.normal.x);
-                                let rCrossNB = (rxB * collision.normal.y) - (ryB * collision.normal.x);
+                                let angleDiff = Math.atan2(Math.sin(polygons[n].decisionAngle - polygons[n].rot), Math.cos(polygons[n].decisionAngle - polygons[n].rot));
 
-                                let denom = invMassA + invMassB + (rCrossNA * rCrossNA) * invInertiaA + (rCrossNB * rCrossNB) * invInertiaB;
+                                polygons[n].av += angleDiff * 0.005;
+                                polygons[n].av *= 0.25;
+                                polygons[n].rot += polygons[n].av;
+                                rotatePolygon(polygons[n], polygons[n].av);
+                            }
 
-                                let impulseScalar = -(1 + restitution) * normalVel / denom;
-
-                                // absorb shapes if they are half the size of the player
-                                if (polyB.size < polyA.size / 2) {
-                                    if (dx < polyA.size / 5 || dy < polyA.size / 5) {
-                                        polyB.dead = true;
-                                        polyA.attacked = 100;
-                                        if (polyA.health < 2000 && i == 0) {
-                                            polyA.health += polyB.size * 10;
-                                        }
-                                        if (polyA.health < 300 && i !== 0) {
-                                            polyA.health += polyB.size * 3;
-                                        }
-
-                                        explosion(polyB);
-                                    }
-                                } else {
-                                    // apply to poly A
-                                    polyA.vx += (impulseScalar * collision.normal.x) * invMassA * friction;
-                                    polyA.vy += (impulseScalar * collision.normal.y) * invMassA * friction;
-                                    polyA.av += rCrossNA * impulseScalar * invInertiaA * friction;
-                                
-                                    // apply to poly B
-                                    polyB.vx -= (impulseScalar * collision.normal.x) * invMassB * friction;
-                                    polyB.vy -= (impulseScalar * collision.normal.y) * invMassB * friction;
-                                    polyB.av -= rCrossNB * impulseScalar * invInertiaB * friction;
-                                }
-                                
-                                
-
-                                if (impulseScalar < -700 && dist(playerCenter, centerB) < (canvas.width + canvas.height) / 2) {
-                                    polyB.health -= Math.max(5, 30 - polyB.size / 10);
-                                    polyB.attacked = 100;
-                                    createDuplicates(polyB);
-
-                                    polyA.health -= Math.max(5, 30 - polyA.size / 10);
-                                    polyA.attacked = 100;
-                                    createDuplicates(polyA);
-
-                                    // if (i !== 0) {
-                                        
-                                    // }
-                                }  
+                            // remove far away polygons (new ones will automatically spawn)
+                            if (dist(polyCenter, playerCenter) > spawnRadius) {
+                                polygons.splice(n, 1);
                             }
                         }
                     }
-                }
-
-                for (let i = polygons.length - 1; i >= 1; i--) {
-                    if (polygons[i].dead || polygons[i].size < 10) {
-                        polygons.splice(i, 1);
-                    }
-                }
-
-                for (let i = 0; i < spawnPolygons.length; i++) {
-                    polygons.push(spawnPolygons[i]);
-                }
-                spawnPolygons = [];
-
-                // CAMERA
-
-                let avgCanvas = (canvas.width + canvas.height) / 3;
-                let maxDist = 0;
-                for (let i = 1; i < polygons.length; i++) {
-                    let polyCenter = {x: polygons[i].cx, y: polygons[i].cy};
-                    let distance = dist(polyCenter, playerCenter);
-                    if (distance < avgCanvas) {
-                        if (maxDist < distance) {
-                            maxDist = distance;
-                        }
-                    }
-                }
-
-                
-
-                if (!camera.init) {
-                    camera.x = playerCenter.x;
-                    camera.y = playerCenter.y;
-                    camera.init = true;
-                }
-
-                camera.x = lerp(camera.x, playerCenter.x, 0.05);
-                camera.y = lerp(camera.y, playerCenter.y, 0.05);
-
-                ctx.save();
-
-                ctx.translate(canvas.width / 2, canvas.height / 2);
-
-                let scale = Math.min((avgCanvas / maxDist), 1.7);
-                
-                // when all shapes are out of frame
-                if (maxDist < 1) {
-                    scale = 1.7;
-                }
-                
-                camera.scaleLerp = lerp(camera.scaleLerp, scale, 0.003);
-                
-                ctx.scale(camera.scaleLerp, camera.scaleLerp);
-                
-                // uncomment this wider scale to help with debugging visually
-                // ctx.scale(0.3, 0.3);
-                
-                ctx.translate(-camera.x, -camera.y);
-
-                updateParticles(deltaTime);
-                drawParticles();
-
-                for (let i = 1; i < polygons.length; i++) {
-                    // only draw objects that are on screen
-                    let polyCenter = {x: polygons[i].cx, y: polygons[i].cy}
                     
-                    if (Math.abs(polyCenter.x - camera.x) < canvas.width / scale / 1.5 + polygons[i].size && Math.abs(polyCenter.y - camera.y) < canvas.height / scale / 1.5 + polygons[i].size) {
-                        drawPolygon(polygons[i]);
-                    }                    
-                }
-                // draw the player after so it appears on top
-                drawPolygon(polygons[0]);
 
-                // health bars
-                for (let i = 0; i < polygons.length; i++) {
-                    // use attacked variable to hide health bars when not being attacked
-                    if (polygons[i].attacked > 0) {
-                        polygons[i].attacked -= 0.2;
-                    } else {
-                        polygons[i].attacked = 0;
-                    }
+                    ctx.clearRect(0,0,canvas.width, canvas.height);
 
-                    let health = polygons[i].health;
-                    if (i == 0) {
-                        health = health / 10;
-                    }
-                    ctx.fillStyle = "hsla(0, 100%, 50%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
-                    ctx.fillRect(polygons[i].cx - health / 2, polygons[i].cy + polygons[i].size + 10, health, 15);
+                    // collision reaction chain
+                    for (let i = 0; i < polygons.length; i++) {
+                        // check every combination minus the duplicates
+                        for (let n = i + 1; n < polygons.length; n++) {
+                            let polyA = polygons[i];
+                            let polyB = polygons[n];
+                            
+                            let centerA = {x: polyA.cx, y: polyA.cy};
+                            let centerB = {x: polyB.cx, y: polyB.cy};
 
-                    ctx.strokeStyle = "hsla(0, 100%, 30%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
-                    ctx.lineWidth = 5;
-                    ctx.strokeRect(polygons[i].cx - health / 2, polygons[i].cy + polygons[i].size + 10, health, 15);
-
-                    if (health <= 0) {
-                        explosion(polygons[i]);
-                        polygons.splice(i, 1);
-                        
-                    }
-                }
-
-
-                ctx.restore();
-
-                // player health bar
-                // ctx.fillStyle = "hsla(0, 100%, 50%)";
-                // ctx.fillRect(30, canvas.height - 60 , player.health * 3, 30);
-
-                // ctx.strokeStyle = "hsla(0, 100%, 30%)";
-                // ctx.lineWidth = 5;
-                // ctx.strokeRect(30, canvas.height - 60 , 300, 30);
-            }
-
-            let frameCount = 0;
-            let fps = 60;
-            let lastTime = performance.now();
-            let frameInt = 1000 / fps;
-            let deltaTimeMultiplier = 1;
-            let deltaTime = 0;
-            let displayFps = 60;
-
-            function loop(currentTime) {
+                            let collision = { colliding: false };
+                            // do a preliminary lightweight check to see if the polygons are close enough before implementing SAT collision checks
+                            let dx = Math.abs(centerA.x - centerB.x);
+                            let dy = Math.abs(centerA.y - centerB.y);
+                            let polySizes = polyA.size + polyB.size;
+                            if (dx < polySizes + 30 && dy < polySizes + 30) {
+                                collision = checkCollision(polyA, polyB);
+                            }
+                            
+                            if (collision.colliding) {
                                 
-                deltaTime = currentTime - lastTime;
-                deltaTimeMultiplier = (deltaTime / frameInt) * globalSpeed;
-                fps = 1000 / deltaTime;
-                
-                lastTime = currentTime;
-                
-                draw(deltaTimeMultiplier);
+                                let percent = 0.2; // separation percentage
+                                let slop = 0.5;
+                                let correctionDepth = Math.max(0, collision.depth - slop);
 
-                // update display fps every half second
-                frameCount++;
-                if (frameCount > fps / 2) {
-                    frameCount = 0;
-                    displayFps = fps;
+                                let massA = polyA.size * polyA.size;
+                                let massB = polyB.size * polyB.size;
+                                let invMassA = 1 / massA;
+                                let invMassB = 1 / massB;
+
+                                let inertiaA = massA * polyA.size * polyA.size;
+                                let inertiaB = massB * polyB.size * polyB.size;
+                                let invInertiaA = 1 / (inertiaA * 0.1); 
+                                let invInertiaB = 1 / (inertiaB * 0.1);
+                                let totalInvMass = invMassA + invMassB;
+
+                                if (correctionDepth > 0 && totalInvMass > 0) {
+                                    let correctionAdj = correctionDepth / totalInvMass;
+                                    let correctionX = collision.normal.x * correctionAdj;
+                                    let correctionY = collision.normal.y * correctionAdj;
+
+                                    // absorb shapes if they are half the size of the player
+                                    if (i == 0 && polyB.size < polyA.size / 2) {
+
+                                    } else {
+                                        for (let v of polyA) {
+                                            v.x -= correctionX * invMassA;
+                                            v.y -= correctionY * invMassA;
+                                        }
+                                        for (let v of polyB) {
+                                            v.x += correctionX * invMassB;
+                                            v.y += correctionY * invMassB;
+                                        }
+
+                                        // add a little bounce to it
+                                        polyA.vx -= correctionX * 2 * invMassA * friction;
+                                        polyA.vy -= correctionY * 2 * invMassA * friction;
+                                        polyB.vx += correctionX * 2 * invMassB * friction;
+                                        polyB.vy += correctionY * 2 * invMassB * friction;
+                                    }
+                                    
+                                }
+
+
+                                // find contact points for both shapes relative to the collision normal
+                                let contactA = getContactPoint(polyA, collision.normal);
+                                let contactB = getContactPoint(polyB, collision.normal);
+
+                                // the contact point is the midpoint between the interacting surface points
+                                let contact = {
+                                    x: (contactA.x + contactB.x) / 2,
+                                    y: (contactA.y + contactB.y) / 2
+                                };
+
+                                let rxA = contact.x - centerA.x;
+                                let ryA = contact.y - centerA.y;
+                                let rxB = contact.x - centerB.x;
+                                let ryB = contact.y - centerB.y;
+
+                                let contactVxA = polyA.vx - polyA.av * ryA;
+                                let contactVyA = polyA.vy + polyA.av * rxA;
+                                let contactVxB = polyB.vx - polyB.av * ryB;
+                                let contactVyB = polyB.vy + polyB.av * rxB;
+
+                                let relVelX = contactVxA - contactVxB;
+                                let relVelY = contactVyA - contactVyB;
+                                let normalVel = relVelX * collision.normal.x + relVelY * collision.normal.y;
+
+                                if (normalVel > 0) {
+                                    let restitution = 0.3;
+                                    if (Math.abs(normalVel) < 0.5) {
+                                        restitution = 0;
+                                    }
+
+                                    let rCrossNA = (rxA * collision.normal.y) - (ryA * collision.normal.x);
+                                    let rCrossNB = (rxB * collision.normal.y) - (ryB * collision.normal.x);
+
+                                    let denom = invMassA + invMassB + (rCrossNA * rCrossNA) * invInertiaA + (rCrossNB * rCrossNB) * invInertiaB;
+
+                                    let impulseScalar = -(1 + restitution) * normalVel / denom;
+
+                                    // absorb shapes if they are half the size of the player
+                                    if (polyB.size < polyA.size / 2) {
+                                        if (dx < polyA.size / 5 || dy < polyA.size / 5) {
+                                            polyB.dead = true;
+                                            polyA.attacked = 100;
+                                            if (polyA.health < 2000 && i == 0) {
+                                                polyA.health += polyB.size * 5;
+                                            }
+                                            if (polyA.health < 300 && i !== 0) {
+                                                polyA.health += polyB.size * 3;
+                                            }
+
+                                            explosion(polyB);
+                                        }
+                                    } else {
+                                        // apply to poly A
+                                        polyA.vx += (impulseScalar * collision.normal.x) * invMassA * friction;
+                                        polyA.vy += (impulseScalar * collision.normal.y) * invMassA * friction;
+                                        polyA.av += rCrossNA * impulseScalar * invInertiaA * friction;
+                                    
+                                        // apply to poly B
+                                        polyB.vx -= (impulseScalar * collision.normal.x) * invMassB * friction;
+                                        polyB.vy -= (impulseScalar * collision.normal.y) * invMassB * friction;
+                                        polyB.av -= rCrossNB * impulseScalar * invInertiaB * friction;
+                                    }
+                                    
+                                    
+
+                                    if (impulseScalar < -700 && dist(playerCenter, centerB) < (canvas.width + canvas.height) / 2) {
+                                        polyB.health -= Math.max(5, 30 - polyB.size / 10);
+                                        polyB.attacked = 100;
+                                        createDuplicates(polyB);
+
+                                        polyA.health -= Math.max(5, 30 - polyA.size / 10);
+                                        polyA.attacked = 100;
+                                        createDuplicates(polyA);
+
+                                        // if (i !== 0) {
+                                            
+                                        // }
+                                    }  
+                                }
+                            }
+                        }
+                    }
+
+                    for (let i = polygons.length - 1; i >= 1; i--) {
+                        if (polygons[i].dead || polygons[i].size < 10) {
+                            polygons.splice(i, 1);
+                        }
+                    }
+
+                    for (let i = 0; i < spawnPolygons.length; i++) {
+                        polygons.push(spawnPolygons[i]);
+                    }
+                    spawnPolygons = [];
+
+                    // CAMERA
+
+                    let avgCanvas = (canvas.width + canvas.height) / 3;
+                    let maxDist = 0;
+                    for (let i = 1; i < polygons.length; i++) {
+                        let polyCenter = {x: polygons[i].cx, y: polygons[i].cy};
+                        let distance = dist(polyCenter, playerCenter);
+                        if (distance < avgCanvas) {
+                            if (maxDist < distance) {
+                                maxDist = distance;
+                            }
+                        }
+                    }
+
+                    
+
+                    if (!camera.init) {
+                        camera.x = playerCenter.x;
+                        camera.y = playerCenter.y;
+                        camera.init = true;
+                    }
+
+                    camera.x = lerp(camera.x, playerCenter.x, 0.05);
+                    camera.y = lerp(camera.y, playerCenter.y, 0.05);
+
+                    ctx.save();
+
+                    ctx.translate(canvas.width / 2, canvas.height / 2);
+
+                    let scale = Math.min((avgCanvas / maxDist), 1.7);
+                    
+                    // when all shapes are out of frame
+                    if (maxDist < 1) {
+                        scale = 1.7;
+                    }
+                    
+                    camera.scaleLerp = lerp(camera.scaleLerp, scale, 0.003);
+                    
+                    ctx.scale(camera.scaleLerp, camera.scaleLerp);
+                    
+                    // uncomment this wider scale to help with debugging visually
+                    // ctx.scale(0.3, 0.3);
+                    
+                    ctx.translate(-camera.x, -camera.y);
+
+                    updateParticles(deltaTime);
+                    drawParticles();
+
+                    for (let i = 1; i < polygons.length; i++) {
+                        // only draw objects that are on screen
+                        let polyCenter = {x: polygons[i].cx, y: polygons[i].cy}
+                        
+                        if (Math.abs(polyCenter.x - camera.x) < canvas.width / scale / 1.5 + polygons[i].size && Math.abs(polyCenter.y - camera.y) < canvas.height / scale / 1.5 + polygons[i].size) {
+                            drawPolygon(polygons[i]);
+                        }                    
+                    }
+                    // draw the player after so it appears on top
+                    drawPolygon(polygons[0]);
+
+                    // health bars
+                    for (let i = 0; i < polygons.length; i++) {
+                        // use attacked variable to hide health bars when not being attacked
+                        if (polygons[i].attacked > 0) {
+                            polygons[i].attacked -= 0.2;
+                        } else {
+                            polygons[i].attacked = 0;
+                        }
+
+                        let health = polygons[i].health;
+                        if (i == 0) {
+                            health = health / 10;
+                        }
+                        ctx.fillStyle = "hsla(0, 100%, 50%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
+                        ctx.fillRect(polygons[i].cx - health / 2, polygons[i].cy + polygons[i].size + 10, health, 15);
+
+                        ctx.strokeStyle = "hsla(0, 100%, 30%, " + polygons[i].attacked / 100 + ")"; // Set the fill color
+                        ctx.lineWidth = 5;
+                        ctx.strokeRect(polygons[i].cx - health / 2, polygons[i].cy + polygons[i].size + 10, health, 15);
+
+                        if (health <= 0) {
+                            
+                            if (i == 0) {
+                                end();
+                            } else {
+                                explosion(polygons[i]);
+                                polygons.splice(i, 1);
+                            }
+                        }
+                    }
+
+
+                    ctx.restore();
+
+                    // player health bar
+                    // ctx.fillStyle = "hsla(0, 100%, 50%)";
+                    // ctx.fillRect(30, canvas.height - 60 , player.health * 3, 30);
+
+                    // ctx.strokeStyle = "hsla(0, 100%, 30%)";
+                    // ctx.lineWidth = 5;
+                    // ctx.strokeRect(30, canvas.height - 60 , 300, 30);
                 }
 
-                ctx.fillStyle = "white";
-                ctx.font = "16px monospace";
-                ctx.fillText(displayFps.toFixed(0), 10, 25); 
+                let frameCount = 0;
+                let fps = 60;
+                let lastTime = performance.now();
+                let frameInt = 1000 / fps;
+                let deltaTimeMultiplier = 1;
+                let deltaTime = 0;
+                let displayFps = 60;
+
+                function loop(currentTime) {
+                                    
+                    deltaTime = currentTime - lastTime;
+                    deltaTimeMultiplier = (deltaTime / frameInt) * globalSpeed;
+                    fps = 1000 / deltaTime;
+                    
+                    lastTime = currentTime;
+                    
+                    draw(deltaTimeMultiplier);
+
+                    // update display fps every half second
+                    frameCount++;
+                    if (frameCount > fps / 2) {
+                        frameCount = 0;
+                        displayFps = fps;
+                    }
+
+                    ctx.fillStyle = "white";
+                    ctx.font = "16px monospace";
+                    ctx.fillText(displayFps.toFixed(0), 10, 25); 
+                    
+                    requestAnimationFrame(loop);
+                }
                 
-                requestAnimationFrame(loop);
+                loop();
             }
             
-            loop();
         })()
     </script>
 </body>
